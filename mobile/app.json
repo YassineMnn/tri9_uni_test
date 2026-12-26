@@ -1,0 +1,16 @@
+{
+  "expo": {
+    "name": "Tri9UNI",
+    "slug": "tri9uni",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "plugins": [
+      "@react-native-community/datetimepicker"
+    ],
+    "extra": {
+      "apiUrl": "http://192.168.0.219:14000/api"
+    },
+    "icon": "./assets/icon.png"
+  }
+}
