@@ -2,12 +2,30 @@
 const { pg } = require('../config/db');
 const graphController = require('./graph.controller');
 
-// 1. Search available rides
+const isRealDate = (value) => {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value;
+};
+
+// 1. Search available rides (only future rides with free seats)
 exports.search = async (req, res, next) => {
-  const { departure, arrival, date, maxPrice } = req.query;
-  if (date && !/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ message: 'Date invalide (AAAA-MM-JJ).' });
-  if (maxPrice !== undefined && (!Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)) return res.status(400).json({ message: 'Prix maximum invalide.' });
-  if ([departure, arrival].some(value => value !== undefined && (typeof value !== 'string' || value.length > 120))) return res.status(400).json({ message: 'Ville invalide.' });
+  const { departure, arrival, date, maxPrice, seats } = req.query;
+
+  if (date !== undefined && date !== '' && !isRealDate(date)) {
+    return res.status(400).json({ message: 'Date invalide (AAAA-MM-JJ).' });
+  }
+  if (maxPrice !== undefined && maxPrice !== '' &&
+      (typeof maxPrice !== 'string' || !Number.isFinite(Number(maxPrice)) || Number(maxPrice) < 0)) {
+    return res.status(400).json({ message: 'Prix maximum invalide.' });
+  }
+  if (seats !== undefined && seats !== '' &&
+      (typeof seats !== 'string' || !/^\d+$/.test(seats) || Number(seats) < 1 || Number(seats) > 6)) {
+    return res.status(400).json({ message: 'Nombre de places invalide (1 à 6).' });
+  }
+  if ([departure, arrival].some(value => value !== undefined && (typeof value !== 'string' || value.length > 120))) {
+    return res.status(400).json({ message: 'Ville invalide.' });
+  }
 
   try {
     const result = await pg.query(
@@ -23,12 +41,20 @@ exports.search = async (req, res, next) => {
        JOIN users u ON u.id = t.driver_id
        WHERE ($1::text IS NULL OR LOWER(t.departure_city) = LOWER($1))
          AND ($2::text IS NULL OR LOWER(t.arrival_city) = LOWER($2))
-         AND ($3::date IS NULL OR t.departure_at::date = $3::date)
+         AND ($3::date IS NULL OR (t.departure_at AT TIME ZONE 'Africa/Casablanca')::date = $3::date)
          AND ($4::numeric IS NULL OR t.price <= $4)
+         AND ($5::int IS NULL OR t.seats_available >= $5)
          AND t.seats_available > 0
+         AND t.departure_at > NOW()
        ORDER BY t.departure_at
        LIMIT 100`,
-      [departure || null, arrival || null, date || null, maxPrice || null]
+      [
+        departure?.trim() || null,
+        arrival?.trim() || null,
+        date || null,
+        maxPrice || null,
+        seats || null
+      ]
     );
 
     res.json(result.rows);

@@ -52,18 +52,21 @@ const Tab = createBottomTabNavigator();
 // ==============================
 
 const C = {
-  navy: '#06152F',
-  blue: '#1677FF',
-  lightBlue: '#163568',
-  background: '#06152F',
-  white: '#F1F6FF',
-  text: '#F1F6FF',
-  muted: '#A8BBDD',
-  border: '#244879',
-  green: '#29C99A',
+  navy: '#0A1224',
+  blue: '#1D66E0',
+  accent: '#7FB0FF',
+  lightBlue: '#1A2747',
+  background: '#0A1224',
+  white: '#F2F6FF',
+  text: '#F2F6FF',
+  muted: '#9FB0D0',
+  border: '#263659',
+  green: '#34D399',
+  greenSoft: '#10342E',
   red: '#FF647C',
-  card: '#0D2450',
-  surface: '#132F63'
+  gold: '#FBBF24',
+  card: '#121D36',
+  surface: '#1A2747'
 };
 
 // ==============================
@@ -251,176 +254,120 @@ function Suggestion({ value, selected, onPress }) {
 // ==============================
 // RIDE CARD COMPONENT
 // ==============================
-
-function RideCard({ ride, onPress }) {
+function RideCard({
+  ride,
+  onPress,
+  isFavorite = false,
+  onToggleFavorite,
+  compact = false
+}) {
   const date = new Date(ride.departure_at);
   const seats = Number(ride.seats_available);
 
-  const row = {
-    flexDirection: 'row',
-    alignItems: 'center'
-  };
+  const time = date.toLocaleTimeString('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit'
+  });
+
+  const day = date.toLocaleDateString('en-GB', {
+    weekday: 'short',
+    day: 'numeric',
+    month: 'short'
+  });
+
+  const driver = ride.driver_name || 'Tri9UNI member';
+
+  const seatsLabel =
+    seats > 0 ? `${seats} ${seats === 1 ? 'seat' : 'seats'}` : 'Full';
+
+  const seatsPill = (
+    <View style={[styles.pill, seats <= 0 && { backgroundColor: C.surface }]}>
+      <Text style={[styles.pillText, seats <= 0 && { color: C.red }]}>
+        {seatsLabel}
+      </Text>
+    </View>
+  );
+
+  if (compact) {
+    return (
+      <TouchableOpacity
+        accessibilityRole="button"
+        activeOpacity={0.85}
+        onPress={onPress}
+        style={[styles.rideCard, styles.row, { gap: 14 }]}
+      >
+        <View style={styles.dateBlock}>
+          <Text style={styles.dateDay}>{date.getDate()}</Text>
+          <Text style={styles.mutedText}>
+            {date.toLocaleDateString('en-GB', { month: 'short' })}
+          </Text>
+        </View>
+
+        <View style={{ flex: 1, gap: 6 }}>
+          <Text style={styles.city}>
+            {ride.departure_city} → {ride.arrival_city}
+          </Text>
+          <Text style={styles.mutedText}>
+            {time} · {Number(ride.price)} DH
+          </Text>
+          {seatsPill}
+        </View>
+
+        <Ionicons name="chevron-forward" size={20} color={C.muted} />
+      </TouchableOpacity>
+    );
+  }
 
   return (
     <TouchableOpacity
       accessibilityRole="button"
       activeOpacity={0.85}
       onPress={onPress}
-      style={[
-        styles.rideCard,
-        {
-          marginTop: 8,
-          elevation: 0
-        }
-      ]}
+      style={styles.rideCard}
     >
-      <View
-        style={[
-          row,
-          {
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: 8
-          }
-        ]}
-      >
-        <View style={[row, { flexShrink: 1 }]}>
-          <Ionicons
-            name="calendar-outline"
-            size={18}
-            color={C.muted}
-          />
-
-          <Text
-            style={{
-              color: C.muted,
-              marginLeft: 8,
-              flexShrink: 1,
-              fontSize: 14
-            }}
-          >
-            {date.toLocaleDateString('en-GB', {
-              weekday: 'short',
-              day: 'numeric',
-              month: 'short',
-              year: 'numeric'
-            })}
-
-            {' · '}
-
-            {date.toLocaleTimeString('en-GB', {
-              hour: '2-digit',
-              minute: '2-digit'
-            })}
-          </Text>
+      <View style={[styles.row, { justifyContent: 'space-between' }]}>
+        <View>
+          <Text style={styles.bigTime}>{time}</Text>
+          <Text style={styles.mutedText}>{day}</Text>
         </View>
 
-        <View
-          style={[
-            styles.priceBadge,
-            {
-              backgroundColor: C.surface
-            }
-          ]}
-        >
-          <Text
-            style={[
-              styles.priceText,
-              { color: C.white }
-            ]}
-          >
-            {Number(ride.price)} DH
-          </Text>
+        <View style={[styles.row, { gap: 10 }]}>
+          <Text style={styles.bigPrice}>{Number(ride.price)} DH</Text>
+
+          {onToggleFavorite && (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel={
+                isFavorite ? 'Remove from favourites' : 'Add to favourites'
+              }
+              onPress={onToggleFavorite}
+              style={styles.heart}
+            >
+              <Ionicons
+                name={isFavorite ? 'heart' : 'heart-outline'}
+                size={22}
+                color={isFavorite ? C.red : C.muted}
+              />
+            </TouchableOpacity>
+          )}
         </View>
       </View>
 
-      <View style={[row, { marginTop: 16 }]}>
-        <View style={styles.dot} />
+      <Text style={[styles.city, { marginTop: 14 }]}>
+        {ride.departure_city} → {ride.arrival_city}
+      </Text>
 
-        <Text
-          style={[
-            styles.city,
-            {
-              flex: 1,
-              marginLeft: 12
-            }
-          ]}
-        >
-          {ride.departure_city}
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.line,
-          {
-            marginLeft: 3.5,
-            height: 18
-          }
-        ]}
-      />
-
-      <View style={row}>
-        <View
-          style={[
-            styles.dot,
-            {
-              backgroundColor: C.blue
-            }
-          ]}
-        />
-
-        <Text
-          style={[
-            styles.city,
-            {
-              flex: 1,
-              marginLeft: 12
-            }
-          ]}
-        >
-          {ride.arrival_city}
-        </Text>
-      </View>
-
-      <View
-        style={[
-          styles.cardFooter,
-          {
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: 8
-          }
-        ]}
-      >
-        <View style={[row, { flexShrink: 1 }]}>
-          <Ionicons
-            name="person-circle-outline"
-            size={23}
-            color={C.muted}
-          />
-
-          <Text
-            style={{
-              color: C.muted,
-              marginLeft: 6,
-              flexShrink: 1
-            }}
-          >
-            {ride.driver_name || 'Tri9UNI member'}
-          </Text>
+      <View style={styles.cardFooter}>
+        <View style={[styles.row, { gap: 8, flexShrink: 1 }]}>
+          <View style={styles.miniAvatar}>
+            <Text style={styles.miniAvatarText}>
+              {driver.charAt(0).toUpperCase()}
+            </Text>
+          </View>
+          <Text style={{ color: C.white, flexShrink: 1 }}>{driver}</Text>
         </View>
 
-        <Text
-          style={{
-            color: seats > 0 ? C.green : C.red,
-            fontWeight: '700'
-          }}
-        >
-          {seats > 0
-            ? `${seats} ${seats === 1 ? 'seat' : 'seats'}`
-            : 'Full'}
-        </Text>
+        {seatsPill}
       </View>
     </TouchableOpacity>
   );
@@ -680,32 +627,118 @@ function HomeScreen({ navigation }) {
   const [rides, setRides] = useState([]);
   const [loading, setLoading] = useState(false);
 
-  const searchRides = async () => {
+  const [lastSearch, setLastSearch] = useState(null);
+const [favorites, setFavorites] = useState([]);
+
+useEffect(() => {
+  const loadFavorites = async () => {
     try {
-      setLoading(true);
-
-      const response = await api.get('/trips', {
-        params: {
-          departure: departure.trim() || undefined,
-          arrival: arrival.trim() || undefined
-        }
-      });
-
-      setRides(
-        Array.isArray(response.data)
-          ? response.data
-          : []
+      const saved = await AsyncStorage.getItem(
+        'tri9uni_favorites'
       );
+
+      if (saved) {
+        setFavorites(JSON.parse(saved));
+      }
     } catch (error) {
-      Alert.alert(
-        'Search failed',
-        error.response?.data?.message ||
-          'Could not load rides.'
-      );
-    } finally {
-      setLoading(false);
+      console.log('Could not load favorites:', error);
     }
   };
+
+  loadFavorites();
+}, []);
+
+useEffect(() => {
+  const loadLastSearch = async () => {
+    try {
+      const saved = await AsyncStorage.getItem('tri9uni_last_search');
+
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        setLastSearch(parsed);
+        setDeparture(parsed.departure || '');
+        setArrival(parsed.arrival || '');
+      }
+    } catch (error) {
+      console.log('Could not load last search:', error);
+    }
+  };
+
+  loadLastSearch();
+}, []);
+
+  const toggleFavorite = async (ride) => {
+  try {
+    const exists = favorites.some(
+      item => String(item.id) === String(ride.id)
+    );
+
+    const updated = exists
+      ? favorites.filter(
+          item => String(item.id) !== String(ride.id)
+        )
+      : [...favorites, ride];
+
+    setFavorites(updated);
+
+    await AsyncStorage.setItem(
+      'tri9uni_favorites',
+      JSON.stringify(updated)
+    );
+  } catch (error) {
+    Alert.alert('Error', 'Could not save favourite ride.');
+  }
+};
+  const searchRides = async () => {
+  try {
+    setLoading(true);
+
+    const searchData = {
+      departure: departure.trim() || undefined,
+      arrival: arrival.trim() || undefined
+    };
+
+    await AsyncStorage.setItem(
+      'tri9uni_last_search',
+      JSON.stringify({
+        departure: departure.trim(),
+        arrival: arrival.trim()
+      })
+    );
+
+    setLastSearch({
+      departure: departure.trim(),
+      arrival: arrival.trim()
+    });
+
+    console.log('SEARCH REQUEST:', searchData);
+
+    const response = await api.get('/trips', {
+      params: searchData
+    });
+
+    console.log('SEARCH RESPONSE:', response.status, response.data);
+
+    setRides(
+      Array.isArray(response.data)
+        ? response.data
+        : []
+    );
+
+  } catch (error) {
+    console.log('SEARCH ERROR MESSAGE:', error.message);
+    console.log('SEARCH ERROR STATUS:', error.response?.status);
+    console.log('SEARCH ERROR DATA:', error.response?.data);
+
+    Alert.alert(
+      'Search failed',
+      error.message || 'Could not load rides.'
+    );
+
+  } finally {
+    setLoading(false);
+  }
+};
 
   return (
     <ScrollView
@@ -713,18 +746,9 @@ function HomeScreen({ navigation }) {
       contentContainerStyle={styles.pageContent}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.homeHero}>
-        <Text style={styles.heroEyebrow}>
-          TRI9UNI
-        </Text>
-
-        <Text style={styles.heroTitle}>
-          Where are you{'\n'}heading today?
-        </Text>
-
-        <Text style={styles.heroSubtitle}>
-          Find a ride. Share the journey.
-        </Text>
+      <View style={styles.header}>
+        <Text style={styles.heroEyebrow}>Tri9UNI</Text>
+        <Text style={styles.headerTitle}>Where to today?</Text>
       </View>
 
       <View style={styles.searchBox}>
@@ -768,17 +792,22 @@ function HomeScreen({ navigation }) {
         <Text style={styles.emptyText}>
           Search for a route to discover available rides.
         </Text>
-      ) : (
-        rides.map(ride => (
-          <RideCard
-            key={String(ride.id)}
-            ride={ride}
-            onPress={() =>
-              navigation.navigate('RideDetails', { ride })
-            }
-          />
-        ))
+   
+   ) : (
+  rides.map((ride) => (
+    <RideCard
+      key={String(ride.id)}
+      ride={ride}
+      isFavorite={favorites.some(
+        item => String(item.id) === String(ride.id)
       )}
+      onToggleFavorite={() => toggleFavorite(ride)}
+      onPress={() =>
+        navigation.navigate('RideDetails', { ride })
+      }
+    />
+  ))
+)}
     </ScrollView>
   );
 }
@@ -817,31 +846,57 @@ function RideDetailsScreen({ route }) {
       style={styles.page}
       contentContainerStyle={styles.pageContent}
     >
-      <Text style={styles.sectionTitle}>
-        Your journey
-      </Text>
-
-      <RideCard
-        ride={ride}
-        onPress={() => {}}
-      />
+      <Text style={styles.headerTitle}>Your journey</Text>
 
       <View style={styles.infoCard}>
-        <Text style={styles.sectionTitle}>
-          Ride information
+        <Text style={styles.mutedText}>
+          {new Date(ride.departure_at).toLocaleString('en-GB', {
+            weekday: 'long',
+            day: 'numeric',
+            month: 'long',
+            hour: '2-digit',
+            minute: '2-digit'
+          })}
         </Text>
 
-        <Text style={styles.infoText}>
-          Driver: {ride.driver_name || 'Tri9UNI member'}
-        </Text>
+        <View style={[styles.row, { gap: 14, marginTop: 18 }]}>
+          <View style={styles.dot} />
+          <Text style={styles.bigCity}>{ride.departure_city}</Text>
+        </View>
 
-        <Text style={styles.infoText}>
-          Available seats: {ride.seats_available}
-        </Text>
+        <View style={styles.line} />
 
-        <Text style={styles.infoText}>
-          Price: {Number(ride.price).toFixed(2)} DH
-        </Text>
+        <View style={[styles.row, { gap: 14 }]}>
+          <View style={[styles.dot, { backgroundColor: C.accent }]} />
+          <Text style={styles.bigCity}>{ride.arrival_city}</Text>
+        </View>
+      </View>
+
+      <View style={[styles.rideCard, styles.row, { gap: 14 }]}>
+        <View style={styles.miniAvatar}>
+          <Text style={styles.miniAvatarText}>
+            {(ride.driver_name || 'T').charAt(0).toUpperCase()}
+          </Text>
+        </View>
+        <View>
+          <Text style={styles.city}>
+            {ride.driver_name || 'Tri9UNI member'}
+          </Text>
+          <Text style={styles.mutedText}>Your driver</Text>
+        </View>
+      </View>
+
+      <View style={[styles.row, { gap: 12 }]}>
+        <View style={styles.statTile}>
+          <Text style={styles.mutedText}>Price per seat</Text>
+          <Text style={styles.bigPrice}>{Number(ride.price).toFixed(2)} DH</Text>
+        </View>
+        <View style={styles.statTile}>
+          <Text style={styles.mutedText}>Seats left</Text>
+          <Text style={[styles.bigPrice, { color: C.green }]}>
+            {ride.seats_available}
+          </Text>
+        </View>
       </View>
 
       <Button
@@ -1459,7 +1514,7 @@ function PublishScreen() {
 // MY TRIPS SCREEN
 // ==============================
 
-function MyTripsScreen() {
+function MyTripsScreen({ navigation }) {
   const [trips, setTrips] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -1523,16 +1578,15 @@ function MyTripsScreen() {
         <Text style={styles.emptyText}>
           You haven't published any rides yet.
         </Text>
-      ) : (
-        trips.map(trip => (
+      
+                ) : (
+        trips.map((ride) => (
           <RideCard
-            key={String(trip.id)}
-            ride={trip}
+            key={String(ride.id)}
+            ride={ride}
+            compact
             onPress={() =>
-              Alert.alert(
-                'Ride',
-                `${trip.departure_city} to ${trip.arrival_city}`
-              )
+              navigation.navigate('RideDetails', { ride })
             }
           />
         ))
@@ -1706,24 +1760,37 @@ function ReservationsScreen() {
             key={String(item.booking_id)}
             style={styles.rideCard}
           >
-            <Text style={styles.city}>
+            <View style={[styles.row, { justifyContent: 'space-between' }]}>
+              <View
+                style={[
+                  styles.pill,
+                  item.status !== 'confirmed' && { backgroundColor: C.surface }
+                ]}
+              >
+                <Text
+                  style={[
+                    styles.pillText,
+                    item.status === 'cancelled' && { color: C.red }
+                  ]}
+                >
+                  {item.status}
+                </Text>
+              </View>
+              <Text style={styles.bigPrice}>
+                {Number(item.price).toFixed(2)} DH
+              </Text>
+            </View>
+
+            <Text style={[styles.city, { marginTop: 14 }]}>
               {item.departure_city} → {item.arrival_city}
             </Text>
 
             <Text style={styles.rideTime}>
-              {new Date(item.departure_at).toLocaleString()}
-            </Text>
-
-            <Text style={styles.priceText}>
-              {Number(item.price).toFixed(2)} DH
+              {new Date(item.departure_at).toLocaleString('en-GB')}
             </Text>
 
             <Text style={styles.driverText}>
               Driver: {item.driver_name}
-            </Text>
-
-            <Text style={styles.seatsText}>
-              Status: {item.status}
             </Text>
 
             {item.status === 'confirmed' &&
@@ -2009,47 +2076,38 @@ function ProfileScreen({ user, signOut }) {
           Reviews received ({reviews.length})
         </Text>
 
-        {loading ? (
-          <ActivityIndicator color={C.blue} />
+                  {loading ? (
+          <ActivityIndicator
+            color={C.blue}
+            size="large"
+          />
         ) : reviews.length === 0 ? (
           <Text style={styles.emptyText}>
             No reviews received yet.
           </Text>
         ) : (
-          reviews.map((review, index) => (
-            <View
-              key={String(review._id || index)}
-              style={{
-                paddingVertical: 10,
-                borderBottomWidth: 1,
-                borderBottomColor: C.border
-              }}
-            >
-              <Text style={styles.infoText}>
-                {'★'.repeat(
-                  Math.min(
-                    5,
-                    Math.max(0, Number(review.rating) || 0)
-                  )
-                )}{' '}
-                · {review.reviewerName || 'Student'}
-              </Text>
+          reviews.map((review, index) => {
+            const stars = Math.max(0, Math.min(5, Math.round(Number(review.rating) || 0)));
 
-              {!!review.comment && (
-                <Text style={styles.mutedText}>
-                  {review.comment}
+            return (
+              <View key={String(review.id || index)} style={styles.reviewCard}>
+                <View style={[styles.row, { justifyContent: 'space-between' }]}>
+                  <Text style={styles.city}>
+                    {review.reviewer_name || 'Tri9UNI member'}
+                  </Text>
+                  <Text
+                    accessibilityLabel={`${stars} out of 5 stars`}
+                    style={{ color: C.gold, fontSize: 16 }}
+                  >
+                    {'★'.repeat(stars) + '☆'.repeat(5 - stars)}
+                  </Text>
+                </View>
+                <Text style={[styles.mutedText, { marginTop: 8, lineHeight: 21 }]}>
+                  {review.comment || 'No comment.'}
                 </Text>
-              )}
-
-              <Text style={styles.mutedText}>
-                {review.createdAt
-                  ? new Date(
-                      review.createdAt
-                    ).toLocaleDateString()
-                  : ''}
-              </Text>
-            </View>
-          ))
+              </View>
+            );
+          })
         )}
       </View>
 
@@ -2289,6 +2347,35 @@ export default function App() {
 // ==============================
 
 const styles = StyleSheet.create({
+  row: { flexDirection: 'row', alignItems: 'center' },
+  bigTime: { color: C.white, fontSize: 26, fontWeight: '800' },
+  bigPrice: { color: C.accent, fontSize: 21, fontWeight: '800' },
+  bigCity: { color: C.white, fontSize: 24, fontWeight: '800', flex: 1 },
+  heart: {
+    width: 44, height: 44, borderRadius: 22, backgroundColor: C.surface,
+    alignItems: 'center', justifyContent: 'center'
+  },
+  miniAvatar: {
+    width: 36, height: 36, borderRadius: 18, backgroundColor: C.border,
+    alignItems: 'center', justifyContent: 'center'
+  },
+  miniAvatarText: { color: C.white, fontWeight: '800' },
+  pill: {
+    alignSelf: 'flex-start', backgroundColor: C.greenSoft,
+    borderRadius: 10, paddingHorizontal: 10, paddingVertical: 6
+  },
+  pillText: { color: C.green, fontWeight: '700', fontSize: 13 },
+  dateBlock: {
+    width: 62, height: 70, borderRadius: 16, backgroundColor: C.surface,
+    alignItems: 'center', justifyContent: 'center'
+  },
+  dateDay: { color: C.white, fontSize: 24, fontWeight: '800' },
+  statTile: {
+    flex: 1, backgroundColor: C.card, borderRadius: 20, padding: 18, gap: 6
+  },
+  reviewCard: {
+    backgroundColor: C.surface, borderRadius: 18, padding: 16, marginTop: 12
+  },
   page: {
     flex: 1,
     backgroundColor: C.background
@@ -2315,7 +2402,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     borderWidth: 2,
-    borderColor: '#39A9FF',
+    borderColor: C.blue,
     elevation: 12
   },
 
@@ -2357,7 +2444,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 15,
     borderWidth: 1,
-    borderColor: '#39A9FF',
+    borderColor: C.blue,
     elevation: 5
   },
 
@@ -2374,7 +2461,7 @@ const styles = StyleSheet.create({
   },
 
   secondaryText: {
-    color: '#70B7FF'
+    color: C.accent
   },
 
   authContent: {
@@ -2424,7 +2511,7 @@ const styles = StyleSheet.create({
 
   linkText: {
     textAlign: 'center',
-    color: '#70B7FF',
+    color: C.accent,
     fontWeight: '800',
     marginTop: 25
   },
@@ -2455,7 +2542,7 @@ const styles = StyleSheet.create({
   },
 
   heroEyebrow: {
-    color: '#70B7FF',
+    color: C.accent,
     fontSize: 11,
     letterSpacing: 3,
     fontWeight: '900'
@@ -2536,7 +2623,7 @@ const styles = StyleSheet.create({
   },
 
   priceText: {
-    color: '#70B7FF',
+    color: C.accent,
     fontWeight: '900',
     fontSize: 16
   },
