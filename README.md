@@ -1,340 +1,36 @@
-\# Tri9UNI — Student Carpooling Application
+# Tri9UNI · Covoiturage étudiant
 
+## Démarrer sous Windows
 
+1. Installez Node.js 22 LTS récent ou 24, Docker Desktop en mode Linux et Expo Go compatible avec le SDK 58. Démarrez Docker Desktop.
+2. Extrayez entièrement le ZIP dans un nouveau dossier. Ouvrez Tri9UNI puis double-cliquez sur **Demarrer.cmd**. Gardez la console ouverte. Le premier démarrage télécharge les images et les dépendances.
+3. Connectez l’ordinateur et le téléphone au même Wi-Fi privé. Scannez le QR code avec l’appareil photo de l’iPhone ou Expo Go sur Android. Autorisez l’accès au réseau local.
+4. Créez un compte. Cette installation démarre avec des bases vierges. Aucun utilisateur de CampusRide ou de tri9uni_work n’est importé.
 
-Tri9UNI is a student carpooling platform built with React Native,
+Le projet Docker porte le nom tri9uni_release. Seul le port 14100 est publié. Gardez le .env généré pour les prochains démarrages. Une nouvelle clé interne n’est pas compatible avec les anciens volumes. Ne copiez pas l’ancien .env. Ne supprimez pas vos volumes.
 
-Expo, Node.js, Express and three database technologies.
+### Variante PowerShell à la racine du ZIP extrait
 
+```powershell
+node configure.cjs
+docker compose up -d --build
+docker compose ps -a
+Invoke-RestMethod http://localhost:14100/api/health
+Set-Location mobile
+npm.cmd ci
+npx.cmd expo start --lan --clear
+```
 
+Attendez le démarrage des trois bases avant de tester la santé. graph-init se termine avec le code 0 après création du compte. Si besoin, consultez `docker compose logs --tail 25 api mongo graph-init postgres-standby` et masquez les secrets avant tout partage. Pour suspendre la pile, utilisez `docker compose stop` à la racine. Pour la reprendre, relancez Demarrer.cmd.
 
-\## Architecture
+### Réseau
 
+L’application déduit le PC depuis l’adresse Expo en mode LAN. Dans Safari ou Chrome sur le téléphone, testez http://IP_DU_PC:14100/api/health en remplaçant IP_DU_PC par l’IPv4 Wi-Fi. Si nécessaire, créez mobile/.env.local contenant EXPO_PUBLIC_API_URL=http://IP_DU_PC:14100/api puis relancez Expo. Pour utiliser un serveur commun sur plusieurs réseaux, utilisez son URL HTTPS terminée par /api. Un hébergement est à provisionner séparément. Aucun secret dans EXPO_PUBLIC_API_URL. Utilisez des comptes de démonstration sur le réseau local.
 
+## Parcours utilisateur
 
-\- Mobile: React Native / Expo
-
-\- Backend: Node.js / Express REST API
-
-\- Relational database: PostgreSQL
-
-\- Document database: MongoDB
-
-\- Graph database: Neo4j
-
-\- Infrastructure: Docker Compose
-
-
-
-\## Repository structure
-
-
-
-\- mobile/ — Mobile application
-
-\- backend/ — REST API and controllers
-
-\- docker/ — SQL schema, migrations and replication scripts
-
-\- docs/ — Project documentation and validation report
-
-\- docker-compose.yml — Infrastructure configuration
-
-\- check-db.js — PostgreSQL permission checker
-
-
-
-\## Requirements
-
-
-
-\- Docker Desktop with Docker Compose
-
-\- Node.js and npm
-
-\- Expo Go or Android emulator
-
-
-
-\## Start the infrastructure
-
-
-
-Create a local .env file using the required environment variables.
-
-Never publish passwords, tokens or private keys.
-
-
-
-Start the services:
-
-
-
-&#x20;   docker compose up -d --build
-
-
-
-Check their status:
-
-
-
-&#x20;   docker compose ps
-
-
-
-The API container listens on port 4000 internally.
-
-The current host mapping uses port 14000.
-
-
-
-API health endpoint:
-
-
-
-&#x20;   http://localhost:14000/api/health
-
-
-
-\## Mobile application
-
-
-
-Install dependencies:
-
-
-
-&#x20;   cd mobile
-
-&#x20;   npm install
-
-
-
-Start Expo:
-
-
-
-&#x20;   npx.cmd expo start --lan -c
-
-
-
-The current mobile API configuration uses the computer's LAN
-
-address and port 14000.
-
-
-
-For a physical phone, make sure the phone and computer are
-
-connected to the same Wi-Fi network.
-
-
-
-Update the API address in mobile/src/services/api.js
-
-if your computer's LAN address changes.
-
-
-
-\## Main API routes
-
-
-
-Authentication:
-
-\- POST /api/auth/register
-
-\- POST /api/auth/login
-
-\- GET /api/auth/me
-
-
-
-Trips:
-
-\- GET /api/trips
-
-\- POST /api/trips
-
-\- GET /api/trips/my
-
-\- PUT /api/trips/:id
-
-\- DELETE /api/trips/:id
-
-
-
-Bookings:
-
-\- POST /api/bookings/:tripId
-
-\- GET /api/bookings/my
-
-\- PATCH /api/bookings/:bookingId/cancel
-
-
-
-Profiles:
-
-\- GET /api/profile
-
-\- PUT /api/profile
-
-
-
-Reviews:
-
-\- GET /api/reviews/user/:userId
-
-\- POST /api/reviews/trip/:tripId
-
-
-
-Graph:
-
-\- GET /api/graph/route
-
-
-
-Protected endpoints require JWT authentication.
-
-
-
-\## Database architecture
-
-
-
-PostgreSQL:
-
-\- Users
-
-\- Trips
-
-\- Bookings
-
-\- Primary/standby streaming replication
-
-
-
-MongoDB:
-
-\- User profiles
-
-\- Reviews
-
-\- Three-member replica set
-
-
-
-Neo4j:
-
-\- City connections
-
-\- Graph-based route search
-
-
-
-PostgreSQL remains the source of truth for users,
-
-trips and bookings.
-
-
-
-\## Verified functionality
-
-
-
-The following application workflows have been tested:
-
-\- Registration and login
-
-\- Session persistence
-
-\- Trip search
-
-\- Trip publication
-
-\- Booking and cancellation
-
-\- Seat restoration after cancellation
-
-\- Profile editing and persistence
-
-
-
-Database checks previously confirmed:
-
-\- PostgreSQL streaming replication
-
-\- Three-member MongoDB replica set
-
-\- Neo4j connectivity
-
-\- API connectivity to MongoDB and Neo4j after correcting
-
-&#x20; the MongoDB connection URI
-
-
-
-\## Remaining work
-
-
-
-\- Enable MongoDB authentication properly on all replica members.
-
-\- Complete least-privilege database account configuration.
-
-\- Replace the Neo4j administrator account in the API.
-
-\- Test PostgreSQL and MongoDB failover.
-
-\- Verify Neo4j backup and restoration.
-
-\- Complete responsive and dark-mode testing.
-
-\- Complete reviews and graph-route integration tests.
-
-\- Finalize documentation and presentation materials.
-
-
-
-\## Security
-
-
-
-Never commit:
-
-\- .env files
-
-\- Database passwords
-
-\- JWT secrets
-
-\- MongoDB keyfiles
-
-\- Database backups containing personal data
-
-\- node\_modules
-
-
-
-Do not enable authentication on existing database volumes
-
-without a controlled migration and verified backups.
-
-
-
-\## Backend syntax validation
-
-
-
-&#x20;   cd backend
-
-&#x20;   npm run check
-
-
-
-This command checks JavaScript syntax.
-
-It does not replace integration, security or performance testing.
-
+- Conducteur — Publier, choisir deux villes ou deux quartiers, le jour, l’heure, le tarif et les places. Gérer les départs futurs depuis Trajets. La modification et le retrait sont bloqués si une réservation reste active.
+- Passager — Accueil, choisir un départ et une destination puis éventuellement le jour, le minimum de places et le tarif maximal. Toucher le trajet pour réserver une place. Les favoris sont des instantanés locaux. La disponibilité est contrôlée au moment de la réservation.
+- Escales — Explorer les itinéraires recherche jusqu’à six tronçons orientés. Le tarif et la date s’appliquent par tronçon. Le total est une estimation minimale parmi les offres renvoyées. Vérifiez les correspondances avec les conducteurs. Les réservations sont indépendantes.
+- Réservations — Annuler avant le départ. Après l’heure de départ, noter le conducteur une seule fois si la réservation est confirmée. Profil affiche les avis reçus et permet de modifier ses préférences.
+- Pour les tests et la soutenance, ouvrir docs/Validation.md et docs/Demo.html.

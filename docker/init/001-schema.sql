@@ -30,3 +30,6 @@ CREATE UNIQUE INDEX IF NOT EXISTS bookings_one_active_per_passenger
   ON bookings(trip_id, passenger_id) WHERE status = 'confirmed';
 CREATE INDEX IF NOT EXISTS bookings_passenger_idx ON bookings(passenger_id, created_at DESC);
 CREATE INDEX IF NOT EXISTS bookings_trip_idx ON bookings(trip_id);
+
+ALTER TABLE trips ADD COLUMN IF NOT EXISTS removed_at TIMESTAMPTZ;
+CREATE INDEX IF NOT EXISTS future_trips ON trips(departure_at) WHERE removed_at IS NULL AND seats_available>0;

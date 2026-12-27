@@ -14,8 +14,8 @@ exports.register = async (req, res, next) => {
   const email = typeof req.body.email === 'string' ? req.body.email.trim().toLowerCase() : '';
   const phone = typeof req.body.phone === 'string' ? req.body.phone.trim() : '';
   const password = typeof req.body.password === 'string' ? req.body.password : '';
-  if (!fullName || fullName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255 || password.length < 8 || password.length > 128) {
-    return res.status(400).json({ message: 'Nom, email valide et mot de passe (8 à 128 caractères) requis.' });
+  if (!fullName || fullName.length > 120 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 255 || password.length < 8 || Buffer.byteLength(password)>72 || phone.length>30) {
+    return res.status(400).json({ message: 'Nom, email valide et mot de passe (8 caractères minimum, 72 octets maximum) requis.' });
   }
   try {
     const hash = await bcrypt.hash(password, 12);
