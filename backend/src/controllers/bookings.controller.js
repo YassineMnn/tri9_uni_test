@@ -7,7 +7,7 @@ exports.create = async (req, res, next) => {
   try {
     client = await pg.connect();
     await client.query('BEGIN');
-    const tripResult = await client.query('SELECT id, driver_id, seats_available, departure_at FROM trips WHERE id=$1 FOR UPDATE', [tripId]);
+    const tripResult = await client.query('SELECT id, driver_id, seats_available, departure_at FROM trips WHERE id=$1 AND removed_at IS NULL FOR UPDATE', [tripId]);
     if (!tripResult.rows[0]) { await client.query('ROLLBACK'); return res.status(404).json({ message: 'Trajet introuvable.' }); }
     const trip = tripResult.rows[0];
     if (Number(trip.driver_id) === Number(req.user.id)) { await client.query('ROLLBACK'); return res.status(400).json({ message: 'Vous ne pouvez pas réserver votre propre trajet.' }); }
@@ -18,6 +18,7 @@ exports.create = async (req, res, next) => {
     const booking = await client.query('INSERT INTO bookings(trip_id,passenger_id) VALUES($1,$2) RETURNING *', [tripId, req.user.id]);
     await client.query('UPDATE trips SET seats_available=seats_available-1 WHERE id=$1', [tripId]);
     await client.query('COMMIT');
+    require("./graph.controller").sync().catch(e=>console.warn(e.message));
     res.status(201).json({ message: 'Réservation confirmée.', booking: booking.rows[0] });
   } catch (error) {
     if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }
@@ -32,7 +33,9 @@ exports.myBookings = async (req, res, next) => {
        t.departure_city,t.arrival_city,t.departure_at,t.price,t.seats_available,u.full_name AS driver_name
        FROM bookings b JOIN trips t ON t.id=b.trip_id JOIN users u ON u.id=t.driver_id
        WHERE b.passenger_id=$1 ORDER BY b.created_at DESC`, [req.user.id]);
-    res.json(result.rows);
+    const ids=await require("../services/review.service").distinct("tripId",{reviewerId:Number(req.user.id)});
+    const reviewed=new Set(ids);
+    res.json(result.rows.map(b=>({...b,reviewed:reviewed.has(Number(b.trip_id))})));
   } catch (error) { next(error); }
 };
 
@@ -53,6 +56,7 @@ exports.cancel = async (req, res, next) => {
     await client.query("UPDATE bookings SET status='cancelled' WHERE id=$1", [bookingId]);
     await client.query('UPDATE trips SET seats_available=seats_available+1 WHERE id=$1', [booking.trip_id]);
     await client.query('COMMIT');
+    require("./graph.controller").sync().catch(e=>console.warn(e.message));
     res.json({ message: 'Réservation annulée.' });
   } catch (error) {
     if (client) { try { await client.query('ROLLBACK'); } catch (_) {} }

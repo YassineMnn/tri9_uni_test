@@ -1,4 +1,3 @@
-
 #!/bin/sh
 set -eu
 
@@ -15,7 +14,8 @@ export PGPASSFILE="$PASSFILE"
 if [ ! -s "$PGDATA/PG_VERSION" ]; then
     chown -R postgres:postgres "$PGDATA"
 
-    su-exec postgres pg_basebackup \
+    runner=$(command -v gosu || command -v su-exec)
+    "$runner" postgres pg_basebackup \
         -h postgres \
         -p 5432 \
         -D "$PGDATA" \

@@ -8,9 +8,15 @@
     "plugins": [
       "@react-native-community/datetimepicker"
     ],
-    "extra": {
-      "apiUrl": "http://192.168.0.219:14000/api"
+    "icon": "./assets/icon.png",
+    "android": {
+      "package": "ma.tri9uni.mobile"
     },
-    "icon": "./assets/icon.png"
+    "ios": {
+      "bundleIdentifier": "ma.tri9uni.mobile",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Connexion au serveur Tri9UNI sur le Wi-Fi."
+      }
+    }
   }
 }

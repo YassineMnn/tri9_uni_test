@@ -2,18 +2,11 @@
 import axios from 'axios';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-// ==========================================
-// CONFIGURATION
-// ==========================================
-
-// Configure the API host in app.json -> expo.extra.apiUrl for your network.
-// Physical phone: use your computer's LAN IPv4 address; Android emulator: 10.0.2.2.
 import Constants from 'expo-constants';
-
-const API_URL = 'http://192.168.0.219:14000/api';
+import { Platform } from 'react-native';
+const host=Constants.expoConfig?.hostUri?.split(':')[0] || (Platform.OS==='android'?'10.0.2.2':'localhost');
+const API_URL=(process.env.EXPO_PUBLIC_API_URL || `http://${host}:14100/api`).replace(/\/$/,'');
 const TOKEN_KEY = 'tri9uni_token';
-
-console.log('TRI9UNI API URL:', API_URL);
 
 const api = axios.create({
   baseURL: API_URL,
@@ -23,6 +16,7 @@ const api = axios.create({
     'Content-Type': 'application/json',
   },
 });
+
 // ==========================================
 // AUTHENTICATION INTERCEPTOR
 // ==========================================
@@ -53,17 +47,17 @@ const handleApiError = (error) => {
   if (error.response) {
     throw new Error(
       error.response.data?.message ||
-      `Server error: ${error.response.status}`
+      `Erreur serveur ${error.response.status}`
     );
   }
 
   if (error.request) {
     throw new Error(
-      'Cannot connect to Tri9UNI server. Check your Wi-Fi.'
+      'Connexion impossible. Vérifiez le Wi-Fi et le serveur.'
     );
   }
 
-  throw new Error(error.message || 'Unexpected error.');
+  throw new Error(error.message || 'Erreur inattendue.');
 };
 
 // ==========================================
@@ -97,7 +91,7 @@ export const loginUser = async (email, password) => {
     });
 
     if (!response.data.token) {
-      throw new Error('Authentication token was not received.');
+      throw new Error('Jeton absent.');
     }
 
     await AsyncStorage.setItem(TOKEN_KEY, response.data.token);
